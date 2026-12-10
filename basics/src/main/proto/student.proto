@@ -1,0 +1,27 @@
+
+syntax = "proto3";
+
+option java_multiple_files = true; //Generates separate Java files for messages
+option java_package = "com.example.basics.proto"; //Package for generated Java classes
+option java_outer_classname = "StudentProto"; //Name of the outer descriptor class
+
+message Student {
+  int64 id = 1;
+  string name = 2;
+  string email = 3;
+  int32 age = 4;
+}
+
+message GetStudentRequest {
+  int64 student_id = 1;
+}
+
+message GetStudentResponse {
+  Student student = 1;
+}
+
+
+service StudentService {
+  rpc GetStudent(GetStudentRequest) returns (GetStudentResponse);
+}
+
