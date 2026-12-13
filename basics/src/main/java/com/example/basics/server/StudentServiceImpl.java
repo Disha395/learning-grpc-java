@@ -76,4 +76,41 @@ if(id == 1){
         responseObserver.onCompleted();
     }
 
-}
+    @Override
+    public StreamObserver<Student> uploadStudents(
+            StreamObserver<GetStudentResponse> responseObserver) {
+
+        return new StreamObserver<Student>() {
+
+            private int count = 0;
+                //The anonymous StreamObserver object maintains this variable as an instance field.
+            @Override
+            public void onNext(Student student) {
+                System.out.println("Received student: " + student.getName());
+                //This is possible because the same observer instance handles all messages belonging to that RPC.
+                count++;
+            }
+
+            @Override
+            public void onError(Throwable t) {
+                System.out.println("Upload failed: " + t.getMessage());
+            }
+
+            @Override
+            public void onCompleted() {
+
+                GetStudentResponse response = GetStudentResponse.newBuilder()
+                        .setStudent(
+                                Student.newBuilder()
+                                        .setId(count)
+                                        .setName("Successfully uploaded " + count + " students")
+                                        .build()
+                        )
+                        .build();
+
+                responseObserver.onNext(response);
+                responseObserver.onCompleted();
+            }
+        };
+    }    }
+

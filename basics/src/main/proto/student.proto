@@ -27,5 +27,6 @@ message GetStudentResponse {
 service StudentService {
   rpc GetStudent(GetStudentRequest) returns (GetStudentResponse);
   rpc GetAllStudents(GetStudentRequest) returns (stream Student); //Response: stream Student — multiple Student messages
+  rpc UploadStudents(stream Student) returns (GetStudentResponse); //Request multiple
 }
 

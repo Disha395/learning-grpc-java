@@ -1,5 +1,6 @@
 package com.example.basics.client;
-
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import com.example.basics.proto.GetStudentRequest;
 import com.example.basics.proto.GetStudentResponse;
 import com.example.basics.proto.Student;
@@ -7,6 +8,7 @@ import com.example.basics.proto.StudentServiceGrpc;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
 import io.grpc.StatusRuntimeException;
+import io.grpc.stub.StreamObserver;
 
 import java.util.Iterator;
 
@@ -18,14 +20,15 @@ public class GrpcClient {
                 .usePlaintext() //disables TLS encryption for local development
                 .build();
 
-        //stub is a client-side proxy for calling the server's RPC methods
-        StudentServiceGrpc.StudentServiceBlockingStub stub =
-                StudentServiceGrpc.newBlockingStub(channel);
 
-        GetStudentRequest request = GetStudentRequest.newBuilder()
-                .setStudentId(100)
-                .build();
+        //stub is a client-side proxy for calling the server's RPC methods
+//        StudentServiceGrpc.StudentServiceBlockingStub stub =
+//                StudentServiceGrpc.newBlockingStub(channel);
 //
+//        GetStudentRequest request = GetStudentRequest.newBuilder()
+//                .setStudentId(100)
+//                .build();
+////
 //        try {
 //            GetStudentResponse response = stub.getStudent(request);
 //
@@ -40,18 +43,89 @@ public class GrpcClient {
 //            channel.shutdown();
 //        }
 
-        Iterator<Student> students = stub.getAllStudents(
-                GetStudentRequest.newBuilder().build()
+//        Iterator<Student> students = stub.getAllStudents(
+//                GetStudentRequest.newBuilder().build()
+//        );
+//
+//        while (students.hasNext()) {
+//            Student student = students.next();
+//
+//            System.out.println("ID: " + student.getId());
+//            System.out.println("Name: " + student.getName());
+//            System.out.println("Email: " + student.getEmail());
+//            System.out.println("----------------");
+//        }
+        CountDownLatch latch = new CountDownLatch(1);
+
+        StudentServiceGrpc.StudentServiceStub asyncStub =
+                StudentServiceGrpc.newStub(channel);
+
+        StreamObserver<GetStudentResponse> responseObserver =
+                new StreamObserver<>() {
+
+                    @Override
+                    public void onNext(GetStudentResponse response) {
+                        System.out.println("Server response: "
+                                + response.getStudent().getName());
+                    }
+
+                    @Override
+                    public void onError(Throwable t) {
+                        System.out.println("Upload failed: " + t.getMessage());
+                        latch.countDown();
+                    }
+
+                    @Override
+                    public void onCompleted() {
+                        System.out.println("Upload completed!");
+                        latch.countDown();
+                    }
+                };
+
+        StreamObserver<Student> requestObserver =
+                asyncStub.uploadStudents(responseObserver);
+
+        requestObserver.onNext(
+                Student.newBuilder()
+                        .setId(1)
+                        .setName("Alex")
+                        .setEmail("alex@example.com")
+                        .setAge(22)
+                        .build()
         );
 
-        while (students.hasNext()) {
-            Student student = students.next();
+        requestObserver.onNext(
+                Student.newBuilder()
+                        .setId(2)
+                        .setName("John")
+                        .setEmail("john@example.com")
+                        .setAge(23)
+                        .build()
+        );
 
-            System.out.println("ID: " + student.getId());
-            System.out.println("Name: " + student.getName());
-            System.out.println("Email: " + student.getEmail());
-            System.out.println("----------------");
+        requestObserver.onNext(
+                Student.newBuilder()
+                        .setId(3)
+                        .setName("Sam")
+                        .setEmail("sam@example.com")
+                        .setAge(21)
+                        .build()
+        );
+
+        requestObserver.onCompleted();
+
+        try {
+            boolean completed = latch.await(10, TimeUnit.SECONDS);
+
+            if (!completed) {
+                System.out.println("Timed out waiting for server response");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            channel.shutdown();
         }
+
 
     }
 }
