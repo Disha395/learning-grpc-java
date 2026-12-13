@@ -1,5 +1,8 @@
-
+/*
+this file defines the contract between client and server
+ */
 syntax = "proto3";
+
 
 option java_multiple_files = true; //Generates separate Java files for messages
 option java_package = "com.example.basics.proto"; //Package for generated Java classes
@@ -17,11 +20,12 @@ message GetStudentRequest {
 }
 
 message GetStudentResponse {
-  Student student = 1;
+  Student student = 1; //message composition or nesting by reference
 }
 
-
+//A service defines the operations that a gRPC server makes available to clients.
 service StudentService {
   rpc GetStudent(GetStudentRequest) returns (GetStudentResponse);
+  rpc GetAllStudents(GetStudentRequest) returns (stream Student); //Response: stream Student — multiple Student messages
 }
 

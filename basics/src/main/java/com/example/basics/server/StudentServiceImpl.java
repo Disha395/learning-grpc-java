@@ -42,4 +42,38 @@ if(id == 1){
 
 
     }
+
+    @Override
+    public void getAllStudents(
+            GetStudentRequest request,
+            StreamObserver<Student> responseObserver) {
+
+        Student student1 = Student.newBuilder()
+                .setId(1)
+                .setName("Alex")
+                .setEmail("alex@example.com")
+                .setAge(22)
+                .build();
+
+        Student student2 = Student.newBuilder()
+                .setId(2)
+                .setName("John")
+                .setEmail("john@example.com")
+                .setAge(23)
+                .build();
+
+        Student student3 = Student.newBuilder()
+                .setId(3)
+                .setName("Sam")
+                .setEmail("sam@example.com")
+                .setAge(21)
+                .build();
+
+        responseObserver.onNext(student1);
+        responseObserver.onNext(student2);
+        responseObserver.onNext(student3);
+
+        responseObserver.onCompleted();
+    }
+
 }
