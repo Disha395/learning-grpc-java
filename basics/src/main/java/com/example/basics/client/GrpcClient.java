@@ -55,42 +55,109 @@ public class GrpcClient {
 //            System.out.println("Email: " + student.getEmail());
 //            System.out.println("----------------");
 //        }
-        CountDownLatch latch = new CountDownLatch(1);
+//        CountDownLatch latch = new CountDownLatch(1);
+//
+//        StudentServiceGrpc.StudentServiceStub asyncStub =
+//                StudentServiceGrpc.newStub(channel);
+//
+//        StreamObserver<GetStudentResponse> responseObserver =
+//                new StreamObserver<>() {
+//
+//                    @Override
+//                    public void onNext(GetStudentResponse response) {
+//                        System.out.println("Server response: "
+//                                + response.getStudent().getName());
+//                    }
+//
+//                    @Override
+//                    public void onError(Throwable t) {
+//                        System.out.println("Upload failed: " + t.getMessage());
+//                        latch.countDown();
+//                    }
+//
+//                    @Override
+//                    public void onCompleted() {
+//                        System.out.println("Upload completed!");
+//                        latch.countDown();
+//                    }
+//                };
+//
+//        StreamObserver<Student> requestObserver =
+//                asyncStub.uploadStudents(responseObserver);
+//
+//        requestObserver.onNext(
+//                Student.newBuilder()
+//                        .setId(1)
+//                        .setName("Alex")
+//                        .setEmail("alex@example.com")
+//                        .setAge(22)
+//                        .build()
+//        );
+//
+//        requestObserver.onNext(
+//                Student.newBuilder()
+//                        .setId(2)
+//                        .setName("John")
+//                        .setEmail("john@example.com")
+//                        .setAge(23)
+//                        .build()
+//        );
+//
+//        requestObserver.onNext(
+//                Student.newBuilder()
+//                        .setId(3)
+//                        .setName("Sam")
+//                        .setEmail("sam@example.com")
+//                        .setAge(21)
+//                        .build()
+//        );
+//
+//        requestObserver.onCompleted();
+//
+//        try {
+//            boolean completed = latch.await(10, TimeUnit.SECONDS);
+//
+//            if (!completed) {
+//                System.out.println("Timed out waiting for server response");
+//            }
+//        } catch (InterruptedException e) {
+//            Thread.currentThread().interrupt();
+//        } finally {
+//            channel.shutdown();
+//        }
+//
+//
 
         StudentServiceGrpc.StudentServiceStub asyncStub =
                 StudentServiceGrpc.newStub(channel);
+        CountDownLatch latch = new CountDownLatch(1);
 
-        StreamObserver<GetStudentResponse> responseObserver =
-                new StreamObserver<>() {
+        StreamObserver<Student> responseObserver = new StreamObserver<>() {
 
-                    @Override
-                    public void onNext(GetStudentResponse response) {
-                        System.out.println("Server response: "
-                                + response.getStudent().getName());
-                    }
+            @Override
+            public void onNext(Student student) {
+                System.out.println("Server: " + student.getName());
+            }
 
-                    @Override
-                    public void onError(Throwable t) {
-                        System.out.println("Upload failed: " + t.getMessage());
-                        latch.countDown();
-                    }
+            @Override
+            public void onError(Throwable t) {
+                System.out.println("Chat error: " + t.getMessage());
+                latch.countDown();
+            }
 
-                    @Override
-                    public void onCompleted() {
-                        System.out.println("Upload completed!");
-                        latch.countDown();
-                    }
-                };
+            @Override
+            public void onCompleted() {
+                System.out.println("Server finished sending messages!");
+                latch.countDown();
+            }        };
 
         StreamObserver<Student> requestObserver =
-                asyncStub.uploadStudents(responseObserver);
+                asyncStub.chat(responseObserver);
 
         requestObserver.onNext(
                 Student.newBuilder()
                         .setId(1)
                         .setName("Alex")
-                        .setEmail("alex@example.com")
-                        .setAge(22)
                         .build()
         );
 
@@ -98,8 +165,6 @@ public class GrpcClient {
                 Student.newBuilder()
                         .setId(2)
                         .setName("John")
-                        .setEmail("john@example.com")
-                        .setAge(23)
                         .build()
         );
 
@@ -107,8 +172,6 @@ public class GrpcClient {
                 Student.newBuilder()
                         .setId(3)
                         .setName("Sam")
-                        .setEmail("sam@example.com")
-                        .setAge(21)
                         .build()
         );
 
@@ -118,7 +181,7 @@ public class GrpcClient {
             boolean completed = latch.await(10, TimeUnit.SECONDS);
 
             if (!completed) {
-                System.out.println("Timed out waiting for server response");
+                System.out.println("Timed out waiting for server");
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -127,5 +190,14 @@ public class GrpcClient {
         }
 
 
+
+
+
+
+
+
+
     }
+
+
 }

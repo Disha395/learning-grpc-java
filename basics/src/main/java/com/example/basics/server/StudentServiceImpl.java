@@ -112,5 +112,44 @@ if(id == 1){
                 responseObserver.onCompleted();
             }
         };
-    }    }
+    }
+
+    @Override
+    public StreamObserver<Student> chat(
+            StreamObserver<Student> responseObserver) {
+        //This responseObserver is provided by gRPC. It allows the server to send messages to the client.
+
+        return new StreamObserver<Student>() {
+
+            @Override
+            public void onNext(Student student) {
+
+                System.out.println("Received: " + student.getName());
+
+                Student response = Student.newBuilder()
+                        .setId(student.getId())
+                        .setName("Server received: " + student.getName())
+                        .build();
+
+                responseObserver.onNext(response);
+            }
+
+            @Override
+            public void onError(Throwable t) {
+                System.out.println("Chat error: " + t.getMessage());
+            }
+
+            @Override
+            public void onCompleted() {
+                System.out.println("Client finished sending messages.");
+
+                responseObserver.onCompleted();
+            }
+        };
+    }
+
+
+
+
+}
 
