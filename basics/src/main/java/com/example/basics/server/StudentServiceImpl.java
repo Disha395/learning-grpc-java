@@ -21,7 +21,8 @@ if(id == 1){
     Student student = Student.newBuilder()
             .setId(id)
             .setName("Alex")
-            .setEmail("alex@example.com")
+            .setDepartment("Computer Engineering")
+            .setIsActive(true)
             .setAge(22)
             .build();
 
@@ -29,16 +30,33 @@ if(id == 1){
             .setStudent(student)
             .build();
 
+    // Simulate a slow server response
+    try {
+        Thread.sleep(5000);
+    } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        return;
+    }
+
     responseObserver.onNext(response); // onNext() sends the response to the client.
+
     responseObserver.onCompleted(); //onCompleted() tells gRPC that the server has finished sending responses
 
-}else{
+}else if (id <= 0){
+    responseObserver.onError(
+            Status.INVALID_ARGUMENT
+                    .withDescription("Student Id must be positive")
+                    .asRuntimeException()
+    );
+
+        }else{
     responseObserver.onError(
             Status.NOT_FOUND
                     .withDescription("Student not found with ID " + id)
                     .asRuntimeException()
     );
 }
+
 
 
     }
@@ -51,21 +69,24 @@ if(id == 1){
         Student student1 = Student.newBuilder()
                 .setId(1)
                 .setName("Alex")
-                .setEmail("alex@example.com")
+                .setDepartment("Computer Engineering")
+                .setIsActive(true)
                 .setAge(22)
                 .build();
 
         Student student2 = Student.newBuilder()
                 .setId(2)
                 .setName("John")
-                .setEmail("john@example.com")
+                .setDepartment("Computer Engineering")
+                .setIsActive(true)
                 .setAge(23)
                 .build();
 
         Student student3 = Student.newBuilder()
                 .setId(3)
                 .setName("Sam")
-                .setEmail("sam@example.com")
+                .setDepartment("Computer Engineering")
+                .setIsActive(true)
                 .setAge(21)
                 .build();
 

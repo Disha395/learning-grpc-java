@@ -11,8 +11,13 @@ option java_outer_classname = "StudentProto"; //Name of the outer descriptor cla
 message Student {
   int64 id = 1;
   string name = 2;
-  string email = 3;
   int32 age = 4;
+  string department = 5;
+  bool is_active = 6;
+
+
+  reserved 3;
+  reserved "email";
 }
 
 message GetStudentRequest {
@@ -21,6 +26,52 @@ message GetStudentRequest {
 
 message GetStudentResponse {
   Student student = 1; //message composition or nesting by reference
+}
+
+enum Status {
+  STATUS_UNSPECIFIED = 0; // required zero value
+  STATUS_ACTIVE = 1;
+  STATUS_INACTIVE = 2;
+}
+
+message Address {
+  string street = 1;
+  string city = 2;
+  string postal_code = 3;
+  string country = 4;
+}
+
+
+message StudentProfile {
+
+  int64 student_id = 1;
+  string name = 2;
+  Status status = 3;
+  float gpa = 4;
+  double fees = 5;
+  bytes profile_picture = 6;
+  Address address = 7;
+  repeated string skills = 8;
+  map<string, string> metadata = 9;
+  oneof contact {
+    string email = 10;
+    string phone_number = 11;
+  }
+
+}
+
+message Employee {
+  int64 id = 1;
+  string name = 2;
+
+  reserved 3,5, 7 to 10;
+  reserved "salary", "department";
+}
+
+message StudentContact {
+  int64 student_id = 1;
+  optional string email = 2;
+  optional string phone = 3;
 }
 
 //A service defines the operations that a gRPC server makes available to clients.
