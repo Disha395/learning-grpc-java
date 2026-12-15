@@ -9,9 +9,12 @@ import com.google.protobuf.InvalidProtocolBufferException;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
 import io.grpc.StatusRuntimeException;
+import io.grpc.stub.ClientCallStreamObserver;
+import io.grpc.stub.ClientResponseObserver;
 import io.grpc.stub.StreamObserver;
 
 import java.util.Iterator;
+import java.util.concurrent.atomic.AtomicReference;
 
 public class GrpcClient {
     public static void main(String[] args) throws InvalidProtocolBufferException {
@@ -21,28 +24,97 @@ public class GrpcClient {
                 .usePlaintext() //disables TLS encryption for local development
                 .build();
 
-
-        //stub is a client-side proxy for calling the server's RPC methods
-        StudentServiceGrpc.StudentServiceBlockingStub stub =
-                StudentServiceGrpc.newBlockingStub(channel);
-
-        GetStudentRequest request = GetStudentRequest.newBuilder()
-                .setStudentId(-5)
-                .build();
-////
         try {
-            GetStudentResponse response = stub.getStudent(request);
+            StudentServiceGrpc.StudentServiceStub asyncStub =
+                    StudentServiceGrpc.newStub(channel);
 
-            System.out.println("Student ID: " + response.getStudent().getId());
-            System.out.println("Name: " + response.getStudent().getName());
+            CountDownLatch latch = new CountDownLatch(1);
+            AtomicReference<ClientCallStreamObserver<GetStudentRequest>> callRef =
+                    new AtomicReference<>();
 
-        } catch (StatusRuntimeException e) {
-            System.out.println("gRPC error: " + e.getStatus().getCode());
-            System.out.println("Description: " + e.getStatus().getDescription());
+            asyncStub.getStudent(
+                    GetStudentRequest.newBuilder()
+                            .setStudentId(1)
+                            .build(),
+
+                    new ClientResponseObserver<GetStudentRequest, GetStudentResponse>() {
+
+                        private ClientCallStreamObserver<GetStudentRequest> requestStream;
+
+                        @Override
+                        public void beforeStart(
+                                ClientCallStreamObserver<GetStudentRequest> requestStream) {
+
+                            callRef.set(requestStream);
+                        }
+                        @Override
+                        public void onNext(GetStudentResponse response) {
+                            System.out.println(
+                                    "Student: " + response.getStudent().getName()
+                            );
+                        }
+
+                        @Override
+                        public void onError(Throwable t) {
+                            System.out.println("RPC failed: " + t.getMessage());
+                            latch.countDown();
+                        }
+
+                        @Override
+                        public void onCompleted() {
+                            System.out.println("RPC completed!");
+                            latch.countDown();
+                        }
+                    }
+            );
+
+            Thread.sleep(1000);
+
+            callRef.get().cancel("User no longer needs this response", null);
+
+            boolean completed = latch.await(10, TimeUnit.SECONDS);
+
+            if (!completed) {
+                System.out.println("Client timed out waiting for RPC");
+            }
+
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
 
         } finally {
             channel.shutdown();
         }
+    }
+}
+
+
+
+            //stub is a client-side proxy for calling the server's RPC methods
+//        StudentServiceGrpc.StudentServiceBlockingStub stub =
+//                StudentServiceGrpc.newBlockingStub(channel);
+//
+//
+//        GetStudentRequest request = GetStudentRequest.newBuilder()
+//                .setStudentId(1)
+//                .build();
+//////
+//        try {
+//            GetStudentResponse response = stub
+//                    .withDeadlineAfter(7, TimeUnit.SECONDS)
+//                    .getStudent(request);
+//
+//            System.out.println("Student ID: " + response.getStudent().getId());
+//            System.out.println("Name: " + response.getStudent().getName());
+//
+//        } catch (StatusRuntimeException e) {
+//            System.out.println("gRPC error: " + e.getStatus().getCode());
+//            System.out.println("Description: " + e.getStatus().getDescription());
+//
+//        } finally {
+//            channel.shutdown();
+//        }
+
+
 
 //        Iterator<Student> students = stub.getAllStudents(
 //                GetStudentRequest.newBuilder().build()
@@ -56,6 +128,7 @@ public class GrpcClient {
 //            System.out.println("Email: " + student.getEmail());
 //            System.out.println("----------------");
 //        }
+
 //        CountDownLatch latch = new CountDownLatch(1);
 //
 //        StudentServiceGrpc.StudentServiceStub asyncStub =
@@ -249,7 +322,7 @@ Example: A new Enrollment Service receives a Student message that doesn't contai
 
 
 
-    }
 
 
-}
+
+
