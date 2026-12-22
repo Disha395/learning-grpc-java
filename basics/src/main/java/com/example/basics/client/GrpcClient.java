@@ -47,9 +47,9 @@ public class GrpcClient {
                     );
 
             metadata.put(clientNameKey, "student-portal");
-//            metadata.put(authKey, "Bearer " + token);
+            metadata.put(authKey, "Bearer " + token);
 
-            metadata.put(authKey, "Bearer invalid.token.here");
+//            metadata.put(authKey, "Bearer invalid.token.here");
 
             // Create asynchronous stub
             StudentServiceGrpc.StudentServiceStub asyncStub =

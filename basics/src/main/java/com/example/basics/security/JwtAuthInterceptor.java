@@ -40,6 +40,23 @@ public class JwtAuthInterceptor implements ServerInterceptor {
             return new ServerCall.Listener<>() {};
         }
 
-        return next.startCall(call, headers);
+//        We retrieve the subject and role from the verified JWT.
+        String userId = JwtUtil.getUserId(token);
+        String role = JwtUtil.getRole(token);
+
+        //Add them to the current gRPC Context
+        Context context = Context.current()
+                .withValue(JwtContext.USER_ID, userId)
+                .withValue(JwtContext.USER_ROLE, role);
+
+        //Continue the RPC with that Context
+        return Contexts.interceptCall(
+                context,
+                call,
+                headers,
+                next
+        );
+
+//        return next.startCall(call, headers);
     }
 }

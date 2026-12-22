@@ -4,6 +4,7 @@ import com.example.basics.proto.GetStudentRequest;
 import com.example.basics.proto.GetStudentResponse;
 import com.example.basics.proto.Student;
 import com.example.basics.proto.StudentServiceGrpc;
+import com.example.basics.security.JwtContext;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
 
@@ -15,7 +16,13 @@ public class StudentServiceImpl
             GetStudentRequest request,
             StreamObserver<GetStudentResponse> responseObserver) {
 
+        System.out.println("getStudent() invoked");
         long id = request.getStudentId();
+        String userId = JwtContext.USER_ID.get();
+        String role = JwtContext.USER_ROLE.get();
+
+        System.out.println("Authenticated user: " + userId);
+        System.out.println("User role: " + role);
 
 if(id == 1){
     Student student = Student.newBuilder()
@@ -30,13 +37,14 @@ if(id == 1){
             .setStudent(student)
             .build();
 
+
     // Simulate a slow server response
-    try {
-        Thread.sleep(5000);
-    } catch (InterruptedException e) {
-        Thread.currentThread().interrupt();
-        return;
-    }
+//    try {
+//        Thread.sleep(5000);
+//    } catch (InterruptedException e) {
+//        Thread.currentThread().interrupt();
+//        return;
+//    }
 
     responseObserver.onNext(response); // onNext() sends the response to the client.
 
