@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package student;
+
+option java_multiple_files = true;
+option java_package = "com.example.grpcspringboot.proto";
+option java_outer_classname = "StudentProto";
+
+message Student {
+
+  int64 id = 1;
+
+  string name = 2;
+
+  int32 age = 3;
+
+  string department = 4;
+}
+
+message GetStudentRequest {
+  int64 id = 1;
+}
+
+message GetStudentResponse {
+  Student student = 1;
+}
+
+service StudentService {
+
+  rpc GetStudent(GetStudentRequest) returns (GetStudentResponse);
+
+}
