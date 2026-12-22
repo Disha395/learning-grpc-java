@@ -1,19 +1,23 @@
+
 package com.example.basics.client;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
+
 import com.example.basics.proto.GetStudentRequest;
 import com.example.basics.proto.GetStudentResponse;
-import com.example.basics.proto.Student;
 import com.example.basics.proto.StudentServiceGrpc;
+
+import com.example.basics.security.JwtUtil;
 import com.google.protobuf.InvalidProtocolBufferException;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
-import io.grpc.StatusRuntimeException;
-import io.grpc.stub.ClientCallStreamObserver;
+import io.grpc.Metadata;
+import io.grpc.Status;
 import io.grpc.stub.ClientResponseObserver;
+import io.grpc.stub.ClientCallStreamObserver;
+import io.grpc.stub.MetadataUtils;
 import io.grpc.stub.StreamObserver;
 
-import java.util.Iterator;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 public class GrpcClient {
@@ -25,28 +29,53 @@ public class GrpcClient {
                 .build();
 
         try {
+            String token = JwtUtil.generateToken("student-123");
+
+            // Create metadata
+            Metadata metadata = new Metadata();
+
+            Metadata.Key<String> clientNameKey =
+                    Metadata.Key.of(
+                            "client-name",
+                            Metadata.ASCII_STRING_MARSHALLER
+                    );
+
+            Metadata.Key<String> authKey =
+                    Metadata.Key.of(
+                            "authorization",
+                            Metadata.ASCII_STRING_MARSHALLER
+                    );
+
+            metadata.put(clientNameKey, "student-portal");
+//            metadata.put(authKey, "Bearer " + token);
+
+            metadata.put(authKey, "Bearer invalid.token.here");
+
+            // Create asynchronous stub
             StudentServiceGrpc.StudentServiceStub asyncStub =
                     StudentServiceGrpc.newStub(channel);
 
-            CountDownLatch latch = new CountDownLatch(1);
-            AtomicReference<ClientCallStreamObserver<GetStudentRequest>> callRef =
-                    new AtomicReference<>();
+            // Attach metadata to stub
+            StudentServiceGrpc.StudentServiceStub metadataStub =
+                    asyncStub.withInterceptors(
+                            MetadataUtils.newAttachHeadersInterceptor(metadata)
+                    );
 
-            asyncStub.getStudent(
+            CountDownLatch latch = new CountDownLatch(1);
+
+            metadataStub.getStudent(
                     GetStudentRequest.newBuilder()
                             .setStudentId(1)
                             .build(),
 
                     new ClientResponseObserver<GetStudentRequest, GetStudentResponse>() {
 
-                        private ClientCallStreamObserver<GetStudentRequest> requestStream;
-
                         @Override
                         public void beforeStart(
                                 ClientCallStreamObserver<GetStudentRequest> requestStream) {
-
-                            callRef.set(requestStream);
+                            // Not needed for this metadata exercise
                         }
+
                         @Override
                         public void onNext(GetStudentResponse response) {
                             System.out.println(
@@ -56,7 +85,11 @@ public class GrpcClient {
 
                         @Override
                         public void onError(Throwable t) {
-                            System.out.println("RPC failed: " + t.getMessage());
+                            Status status = Status.fromThrowable(t);
+
+                            System.out.println("Status: " + status.getCode());
+                            System.out.println("Description: " + status.getDescription());
+
                             latch.countDown();
                         }
 
@@ -67,10 +100,6 @@ public class GrpcClient {
                         }
                     }
             );
-
-            Thread.sleep(1000);
-
-            callRef.get().cancel("User no longer needs this response", null);
 
             boolean completed = latch.await(10, TimeUnit.SECONDS);
 
@@ -84,8 +113,95 @@ public class GrpcClient {
         } finally {
             channel.shutdown();
         }
+
     }
 }
+
+//        StudentServiceGrpc.StudentServiceStub asyncStub =
+//                StudentServiceGrpc.newStub(channel);
+//
+//
+//
+//        Metadata metadata = new Metadata();
+//
+//        /*
+//        - Metadata() creates a metadata container.
+//        - Metadata.Key.of() defines a metadata key.
+//        - ASCII_STRING_MARSHALLER tells gRPC that the value is text.
+//        - put() stores the key-value pair.
+//         */
+//        Metadata.Key<String> clientNameKey =
+//                Metadata.Key.of(
+//                        "client-name",
+//                        Metadata.ASCII_STRING_MARSHALLER
+//                );
+//
+//        metadata.put(clientNameKey, "student-portal");
+//
+//
+//
+//        try {
+//            StudentServiceGrpc.StudentServiceStub asyncStub =
+//                    StudentServiceGrpc.newStub(channel);
+//
+//            CountDownLatch latch = new CountDownLatch(1);
+//            AtomicReference<ClientCallStreamObserver<GetStudentRequest>> callRef =
+//                    new AtomicReference<>();
+//
+//            asyncStub.getStudent(
+//                    GetStudentRequest.newBuilder()
+//                            .setStudentId(1)
+//                            .build(),
+//
+//                    new ClientResponseObserver<GetStudentRequest, GetStudentResponse>() {
+//
+//                        private ClientCallStreamObserver<GetStudentRequest> requestStream;
+//
+//                        @Override
+//                        public void beforeStart(
+//                                ClientCallStreamObserver<GetStudentRequest> requestStream) {
+//
+//                            callRef.set(requestStream);
+//                        }
+//                        @Override
+//                        public void onNext(GetStudentResponse response) {
+//                            System.out.println(
+//                                    "Student: " + response.getStudent().getName()
+//                            );
+//                        }
+//
+//                        @Override
+//                        public void onError(Throwable t) {
+//                            System.out.println("RPC failed: " + t.getMessage());
+//                            latch.countDown();
+//                        }
+//
+//                        @Override
+//                        public void onCompleted() {
+//                            System.out.println("RPC completed!");
+//                            latch.countDown();
+//                        }
+//                    }
+//            );
+//
+//            Thread.sleep(1000);
+//
+//            callRef.get().cancel("User no longer needs this response", null);
+//
+//            boolean completed = latch.await(10, TimeUnit.SECONDS);
+//
+//            if (!completed) {
+//                System.out.println("Client timed out waiting for RPC");
+//            }
+//
+//        } catch (InterruptedException e) {
+//            Thread.currentThread().interrupt();
+//
+//        } finally {
+//            channel.shutdown();
+//        }
+//    }
+//}
 
 
 
