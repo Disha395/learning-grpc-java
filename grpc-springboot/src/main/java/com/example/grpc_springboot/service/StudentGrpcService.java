@@ -14,6 +14,7 @@ Spring gRPC discovers it and exposes it through the server
 public class StudentGrpcService
             extends StudentServiceGrpc.StudentServiceImplBase{
 
+    //unary
     @Override
     public void getStudent(GetStudentRequest request, StreamObserver<GetStudentResponse> responseObserver) {
         Student student = Student.newBuilder()
@@ -31,6 +32,7 @@ public class StudentGrpcService
         responseObserver.onCompleted();
     }
 
+    //server streaming
     @Override
     public void getAllStudents(GetAllStudentsRequest request, StreamObserver<Student> responseObserver){
 
@@ -68,5 +70,36 @@ public class StudentGrpcService
         responseObserver.onCompleted();
 
 
+    }
+    //client streaming
+    public StreamObserver<Student> uploadStudents(
+            StreamObserver<UploadStudentsResponse> responseObserver
+    ){
+        return new StreamObserver<Student>(){
+            private int count = 0;
+
+            @Override
+            public void onNext(Student student) {
+                count++;
+
+                System.out.println("Received student: " + count);
+                System.out.println("ID " + student.getId());
+                System.out.println("Name " + student.getName());
+            }
+
+            @Override
+            public void onError(Throwable throwable) {
+                throwable.printStackTrace();
+            }
+
+            @Override
+            public void onCompleted() {
+                UploadStudentsResponse response = UploadStudentsResponse
+                        .newBuilder()
+                        .setTotalReceived(count)
+                        .setMessage("Students uploaded successfully")
+                        .build();
+            }
+        };
     }
 }

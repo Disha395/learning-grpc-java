@@ -94,6 +94,68 @@ public class StudentGrpcClient {
 
             streamingLatch.await();
 
+            CountDownLatch uploadLatch = new CountDownLatch(1);
+
+            /*
+            Observer	        Direction	        Responsibility
+            requestObserver	    Client → Server	    Sends students
+            responseObserver	Server → Client	    Receives final result
+             */
+            StreamObserver<UploadStudentsResponse> responseObserver =
+                    new StreamObserver<UploadStudentsResponse>() {
+
+                        @Override
+                        public void onNext(UploadStudentsResponse response) {
+                            System.out.println("Total received: " + response.getTotalReceived());
+                            System.out.println("Message: " + response.getMessage());
+                        }
+
+                        @Override
+                        public void onError(Throwable throwable) {
+                            throwable.printStackTrace();
+                            uploadLatch.countDown();
+                        }
+
+                        @Override
+                        public void onCompleted() {
+                            System.out.println("Upload RPC completed!");
+                            uploadLatch.countDown();
+                        }
+                    };
+
+            //This observer is how we send students to the server.
+            StreamObserver<Student> requestObserver =
+                    stub.uploadStudents(responseObserver);
+
+            Student student1 = Student.newBuilder()
+                    .setId(1)
+                    .setName("Alex")
+                    .setAge(22)
+                    .setDepartment("Computer Engineering")
+                    .build();
+
+            Student student2 = Student.newBuilder()
+                    .setId(2)
+                    .setName("John")
+                    .setAge(23)
+                    .setDepartment("Information Technology")
+                    .build();
+
+            Student student3 = Student.newBuilder()
+                    .setId(3)
+                    .setName("Sarah")
+                    .setAge(21)
+                    .setDepartment("Electronics")
+                    .build();
+
+            requestObserver.onNext(student1);
+            requestObserver.onNext(student2);
+            requestObserver.onNext(student3);
+
+            requestObserver.onCompleted();
+
+            uploadLatch.await();
+
         }catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }finally {

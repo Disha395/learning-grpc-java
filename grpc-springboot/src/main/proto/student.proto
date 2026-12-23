@@ -29,9 +29,15 @@ message GetAllStudentsRequest {
 
 }
 
+message UploadStudentsResponse {
+  int32 total_received = 1;
+  string message = 2;
+}
+
 service StudentService {
 
   rpc GetStudent(GetStudentRequest) returns (GetStudentResponse);
   rpc GetAllStudents(GetAllStudentsRequest) returns (stream Student);
+  rpc UploadStudents(stream Student) returns (UploadStudentsResponse);
 
 }
