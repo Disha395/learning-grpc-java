@@ -25,8 +25,13 @@ message GetStudentResponse {
   Student student = 1;
 }
 
+message GetAllStudentsRequest {
+
+}
+
 service StudentService {
 
   rpc GetStudent(GetStudentRequest) returns (GetStudentResponse);
+  rpc GetAllStudents(GetAllStudentsRequest) returns (stream Student);
 
 }

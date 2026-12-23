@@ -1,13 +1,12 @@
 package com.example.grpc_springboot.client;
 
-import com.example.grpcspringboot.proto.GetStudentRequest;
-import com.example.grpcspringboot.proto.GetStudentResponse;
-import com.example.grpcspringboot.proto.StudentServiceGrpc;
+import com.example.grpcspringboot.proto.*;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
 import io.grpc.stub.StreamObserver;
 
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 public class StudentGrpcClient {
     public static void main(String[] args) {
@@ -64,8 +63,53 @@ public class StudentGrpcClient {
             });
             latch.await();
 
+            CountDownLatch streamingLatch = new CountDownLatch(1);
+
+            stub.getAllStudents(
+                    GetAllStudentsRequest.newBuilder().build(),
+                    new StreamObserver<Student>() {
+
+                        @Override
+                        public void onNext(Student student) {
+                            System.out.println("--------------------");
+                            System.out.println("ID: " + student.getId());
+                            System.out.println("Name: " + student.getName());
+                            System.out.println("Age: " + student.getAge());
+                            System.out.println("Department: " + student.getDepartment());
+                        }
+
+                        @Override
+                        public void onError(Throwable throwable) {
+                            throwable.printStackTrace();
+                            streamingLatch.countDown();
+                        }
+
+                        @Override
+                        public void onCompleted() {
+                            System.out.println("All students received!");
+                            streamingLatch.countDown();
+                        }
+                    }
+            );
+
+            streamingLatch.await();
+
         }catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+        }finally {
+            channel.shutdown();
+
+            //waits for the gRPC channel itself to finish shutting down
+            try {
+                if (!channel.awaitTermination(5, TimeUnit.SECONDS)) {
+                    channel.shutdownNow();
+                }
+            } catch (InterruptedException e) {
+                channel.shutdownNow();
+                Thread.currentThread().interrupt();
+            }
         }
+
+
     }
 }

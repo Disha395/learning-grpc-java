@@ -1,11 +1,10 @@
 package com.example.grpc_springboot.service;
 
-import com.example.grpcspringboot.proto.GetStudentRequest;
-import com.example.grpcspringboot.proto.GetStudentResponse;
-import com.example.grpcspringboot.proto.Student;
-import com.example.grpcspringboot.proto.StudentServiceGrpc;
+import com.example.grpcspringboot.proto.*;
 import io.grpc.stub.StreamObserver;
 import org.springframework.grpc.server.service.GrpcService;
+
+import java.util.List;
 
 @GrpcService
 /*
@@ -30,5 +29,44 @@ public class StudentGrpcService
 
         responseObserver.onNext(response);
         responseObserver.onCompleted();
+    }
+
+    @Override
+    public void getAllStudents(GetAllStudentsRequest request, StreamObserver<Student> responseObserver){
+
+        Student student1 = Student.newBuilder()
+                .setId(1)
+                .setName("Alex")
+                .setAge(22)
+                .setDepartment("Computer Engineering")
+                .build();
+
+        Student student2 = Student.newBuilder()
+                .setId(2)
+                .setName("John")
+                .setAge(23)
+                .setDepartment("IT")
+                .build();
+
+        Student student3 = Student.newBuilder()
+                .setId(3)
+                .setName("Sarah")
+                .setAge(21)
+                .setDepartment("Electronics")
+                .build();
+
+        List<Student> students = List.of(
+                student1,
+                student2,
+                student3
+        );
+
+        for (Student student : students) {
+            responseObserver.onNext(student);
+        }
+
+        responseObserver.onCompleted();
+
+
     }
 }
