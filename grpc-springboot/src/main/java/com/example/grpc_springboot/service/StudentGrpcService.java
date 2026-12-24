@@ -102,4 +102,35 @@ public class StudentGrpcService
             }
         };
     }
+
+    @Override
+    public StreamObserver<ChatMessage> chatWithServer(
+            StreamObserver<ChatMessage> responseObserver
+    ) {
+        return new StreamObserver<ChatMessage>() {
+            @Override
+            public void onNext(ChatMessage message) {
+                System.out.println( message.getSender() + ": " + message.getMessage());
+
+                ChatMessage response = ChatMessage.newBuilder()
+                        .setSender("Server")
+                        .setMessage("Received : " + message.getMessage())
+                        .build();
+                responseObserver.onNext(response);
+
+            }
+
+            @Override
+            public void onError(Throwable throwable){
+                throwable.printStackTrace();
+            }
+
+            @Override
+            public void onCompleted() {
+                System.out.println("Client finished chatting!");
+
+                responseObserver.onCompleted();
+            }
+        };
+    }
 }
