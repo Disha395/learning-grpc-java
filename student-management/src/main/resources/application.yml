@@ -1,0 +1,22 @@
+
+spring:
+  application:
+    name: student-management
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/student_management?options=-c%20TimeZone=Asia/Kolkata
+    username: student
+    password: student123
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+grpc:
+  server:
+    port: 9090

@@ -14,12 +14,21 @@ Spring gRPC discovers it and exposes it through the server
 public class StudentGrpcService
             extends StudentServiceGrpc.StudentServiceImplBase{
 
-    //unary
+    private final StudentService studentService;
+
+    public StudentGrpcService(StudentService studentService) {
+        this.studentService = studentService;
+    }
     @Override
-    public void getStudent(GetStudentRequest request, StreamObserver<GetStudentResponse> responseObserver) {
+    public void getStudent(
+            GetStudentRequest request,
+            StreamObserver<GetStudentResponse> responseObserver) {
+
+        String studentName = studentService.getStudentName(request.getId());
+
         Student student = Student.newBuilder()
                 .setId(request.getId())
-                .setName("Alex")
+                .setName(studentName)
                 .setAge(22)
                 .setDepartment("Computer Engineering")
                 .build();
@@ -31,6 +40,24 @@ public class StudentGrpcService
         responseObserver.onNext(response);
         responseObserver.onCompleted();
     }
+
+    //unary
+//    @Override
+//    public void getStudent(GetStudentRequest request, StreamObserver<GetStudentResponse> responseObserver) {
+//        Student student = Student.newBuilder()
+//                .setId(request.getId())
+//                .setName("Alex")
+//                .setAge(22)
+//                .setDepartment("Computer Engineering")
+//                .build();
+//
+//        GetStudentResponse response = GetStudentResponse.newBuilder()
+//                .setStudent(student)
+//                .build();
+//
+//        responseObserver.onNext(response);
+//        responseObserver.onCompleted();
+//    }
 
     //server streaming
     @Override

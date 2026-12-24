@@ -1,0 +1,77 @@
+syntax = "proto3";
+
+option java_package = "com.example.studentmanagement.proto";
+option java_multiple_files = true;
+
+service StudentService {
+
+  rpc CreateStudent(CreateStudentRequest)
+      returns (CreateStudentResponse);
+
+  rpc GetStudent(GetStudentRequest)
+      returns (GetStudentResponse);
+
+  rpc GetAllStudents(GetAllStudentsRequest)
+      returns (GetAllStudentsResponse);
+
+  rpc UpdateStudent(UpdateStudentRequest)
+      returns (UpdateStudentResponse);
+
+  rpc DeleteStudent(DeleteStudentRequest)
+      returns (DeleteStudentResponse);
+}
+
+message Student {
+
+  int64 id = 1;
+  string name = 2;
+  int32 age = 3;
+  string email = 4;
+  string department = 5;
+}
+
+message CreateStudentRequest {
+  string name = 1;
+  int32 age = 2;
+  string email = 3;
+  string department = 4;
+}
+
+message CreateStudentResponse {
+  Student student = 1;
+}
+
+message GetStudentRequest {
+  int64 id = 1;
+}
+
+message GetStudentResponse {
+  Student student = 1;
+}
+
+message GetAllStudentsRequest {}
+
+message GetAllStudentsResponse {
+  repeated Student students = 1;
+}
+
+message UpdateStudentRequest {
+  int64 id = 1;
+  string name = 2;
+  int32 age = 3;
+  string email = 4;
+  string department = 5;
+}
+
+message UpdateStudentResponse {
+  Student student = 1;
+}
+
+message DeleteStudentRequest {
+  int64 id = 1;
+}
+
+message DeleteStudentResponse {
+  bool success = 1;
+  string message = 2;
+}
