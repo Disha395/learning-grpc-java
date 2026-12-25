@@ -1,9 +1,16 @@
 package com.example.student_management.grpc;
 
+import io.grpc.stub.StreamObserver;
+import io.grpc.Status;
+
+import org.springframework.grpc.server.service.GrpcService;
+
+import com.example.student_management.dto.UpdateStudentDto;
+import com.example.student_management.exception.StudentNotFoundException;
 import com.example.student_management.entity.Student;
 import com.example.student_management.service.StudentService;
-import io.grpc.stub.StreamObserver;
-import org.springframework.grpc.server.service.GrpcService;
+import com.example.student_management.dto.CreateStudentDto;
+
 import com.example.studentmanagement.proto.StudentServiceGrpc;
 import com.example.studentmanagement.proto.CreateStudentRequest;
 import com.example.studentmanagement.proto.CreateStudentResponse;
@@ -16,6 +23,11 @@ import com.example.studentmanagement.proto.UpdateStudentResponse;
 import com.example.studentmanagement.proto.DeleteStudentRequest;
 import com.example.studentmanagement.proto.DeleteStudentResponse;
 
+import jakarta.validation.Validator;
+import jakarta.validation.ConstraintViolation;
+
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.List;
 
 
@@ -23,6 +35,7 @@ import java.util.List;
 public class StudentGrpcService
         extends StudentServiceGrpc.StudentServiceImplBase {
 
+    private final Validator validator;
     private final StudentService studentService;
 
     private com.example.studentmanagement.proto.Student toProtoStudent(
@@ -37,7 +50,8 @@ public class StudentGrpcService
                 .build();
     }
 
-    public StudentGrpcService(StudentService studentService) {
+    public StudentGrpcService(Validator validator, StudentService studentService) {
+        this.validator = validator;
         this.studentService = studentService;
     }
 
@@ -45,6 +59,29 @@ public class StudentGrpcService
     public void createStudent(
             CreateStudentRequest request,
             StreamObserver<CreateStudentResponse> responseObserver) {
+
+        CreateStudentDto dto = new CreateStudentDto();
+
+        dto.setName(request.getName());
+        dto.setAge(request.getAge());
+        dto.setEmail(request.getEmail());
+        dto.setDepartment(request.getDepartment());
+
+        Set<ConstraintViolation<CreateStudentDto>> violations =
+                validator.validate(dto);
+
+        if (!violations.isEmpty()) {
+            String errorMessage = violations.stream()
+                    .map(ConstraintViolation::getMessage)
+                    .collect(Collectors.joining(", "));
+
+            responseObserver.onError(
+                    Status.INVALID_ARGUMENT
+                            .withDescription(errorMessage)
+                            .asRuntimeException()
+            );
+            return;
+        }
 
         Student student = new Student();
 
@@ -71,8 +108,26 @@ public class StudentGrpcService
             StreamObserver<GetStudentResponse> responseObserver) {
 
         Long id = request.getId();
-        Student student = studentService.getStudentById(id);
+        if (id <= 0) {
+            responseObserver.onError(
+                    Status.INVALID_ARGUMENT
+                            .withDescription("Student ID must be positive")
+                            .asRuntimeException()
+            );
+            return;
+        }
+        Student student;
 
+        try {
+            student = studentService.getStudentById(id);
+        } catch (StudentNotFoundException e) {
+            responseObserver.onError(
+                    Status.NOT_FOUND
+                            .withDescription(e.getMessage())
+                            .asRuntimeException()
+            );
+            return;
+        }
         var protoStudent = toProtoStudent(student);
 
         GetStudentResponse response = GetStudentResponse.newBuilder()
@@ -93,6 +148,7 @@ public class StudentGrpcService
 
         List<Student> students = studentService.getAllStudents();
 
+
         GetAllStudentsResponse.Builder responseBuilder = GetAllStudentsResponse.newBuilder();
 
         for(Student student : students) {
@@ -109,6 +165,37 @@ public class StudentGrpcService
             UpdateStudentRequest request,
             StreamObserver<UpdateStudentResponse> responseObserver) {
         Long id = request.getId();
+        if (id <= 0) {
+            responseObserver.onError(
+                    Status.INVALID_ARGUMENT
+                            .withDescription("Student ID must be positive")
+                            .asRuntimeException()
+            );
+            return;
+        }
+
+        UpdateStudentDto dto = new UpdateStudentDto();
+
+        dto.setName(request.getName());
+        dto.setAge(request.getAge());
+        dto.setEmail(request.getEmail());
+        dto.setDepartment(request.getDepartment());
+
+        Set<ConstraintViolation<UpdateStudentDto>> violations =
+                validator.validate(dto);
+
+        if (!violations.isEmpty()) {
+            String errorMessage = violations.stream()
+                    .map(ConstraintViolation::getMessage)
+                    .collect(Collectors.joining(", "));
+
+            responseObserver.onError(
+                    Status.INVALID_ARGUMENT
+                            .withDescription(errorMessage)
+                            .asRuntimeException()
+            );
+            return;
+        }
 
         Student updatedStudent = new Student();
 
@@ -117,8 +204,18 @@ public class StudentGrpcService
         updatedStudent.setEmail(request.getEmail());
         updatedStudent.setDepartment(request.getDepartment());
 
-        Student savedStudent = studentService.updateStudent(id, updatedStudent);
+        Student savedStudent;
 
+        try {
+            savedStudent = studentService.updateStudent(id, updatedStudent);
+        } catch (StudentNotFoundException e) {
+            responseObserver.onError(
+                    Status.NOT_FOUND
+                            .withDescription(e.getMessage())
+                            .asRuntimeException()
+            );
+            return;
+        }
         var protoStudent = toProtoStudent(savedStudent);
 
         UpdateStudentResponse response = UpdateStudentResponse.newBuilder()
@@ -138,8 +235,25 @@ public class StudentGrpcService
     ){
         Long id = request.getId();
 
-        studentService.deleteStudent(id);
+        if (id <= 0) {
+            responseObserver.onError(
+                    Status.INVALID_ARGUMENT
+                            .withDescription("Student ID must be positive")
+                            .asRuntimeException()
+            );
+            return;
+        }
 
+        try {
+            studentService.deleteStudent(id);
+        } catch (StudentNotFoundException e) {
+            responseObserver.onError(
+                    Status.NOT_FOUND
+                            .withDescription(e.getMessage())
+                            .asRuntimeException()
+            );
+            return;
+        }
         DeleteStudentResponse response = DeleteStudentResponse.newBuilder()
                 .setSuccess(true)
                 .setMessage("Student deleted successfully")
